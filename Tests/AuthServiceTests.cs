@@ -26,7 +26,7 @@ public class AuthServiceTests
         _configMock.Setup(c => c["JwtSettings:Audience"]).Returns("test-audience");
         _configMock.Setup(c => c["JwtSettings:ExpirationHours"]).Returns("1");
 
-        _sut = new AuthService(_userRepoMock.Object, _teamRepoMock.Object, _configMock.Object);
+        _sut = new AuthService(_userRepoMock.Object, _teamRepoMock.Object, _configMock.Object, Mock.Of<IHttpClientFactory>());
     }
 
     private static RegisterDto ValidRegisterDto() => new()
@@ -111,6 +111,78 @@ public class AuthServiceTests
         Assert.Equal("Nunez", capturedUser.LastName);
         Assert.True(capturedUser.AcceptsTermsAndConditions);
         Assert.NotEmpty(response!.Token);
+    }
+
+    [Fact]
+    public async Task RegisterAsync_WhenInviteCodeIsValid_JoinsTeamAsPlayer()
+    {
+        // Arrange
+        var dto = ValidRegisterDto();
+        dto.InviteCode = "STRIKE24";
+        var team = new Team { InviteCode = "STRIKE24", League = new League { MaxPlayersPerTeam = 15 } };
+        _userRepoMock.Setup(r => r.ExistsAsync(dto.Email)).ReturnsAsync(false);
+        _teamRepoMock.Setup(r => r.GetByInviteCodeAsync("STRIKE24")).ReturnsAsync(team);
+
+        User? capturedUser = null;
+        _userRepoMock
+            .Setup(r => r.CreateAsync(It.IsAny<User>()))
+            .Callback<User>(u => capturedUser = u)
+            .ReturnsAsync(() => capturedUser!);
+
+        // Act
+        var (response, error) = await _sut.RegisterAsync(dto);
+
+        // Assert
+        Assert.Null(error);
+        Assert.NotNull(response);
+        var player = Assert.Single(capturedUser!.Players);
+        Assert.Equal(team.Id, player.TeamId);
+        Assert.Equal("Edgar Nunez", player.Name);
+        Assert.False(player.IsLeader);
+    }
+
+    [Fact]
+    public async Task RegisterAsync_WhenTeamRosterIsFull_ReturnsError()
+    {
+        // Arrange
+        var dto = ValidRegisterDto();
+        dto.InviteCode = "FULL0001";
+        var team = new Team
+        {
+            InviteCode = "FULL0001",
+            League = new League { MaxPlayersPerTeam = 1 },
+            Players = [new Player()]
+        };
+        _userRepoMock.Setup(r => r.ExistsAsync(dto.Email)).ReturnsAsync(false);
+        _teamRepoMock.Setup(r => r.GetByInviteCodeAsync("FULL0001")).ReturnsAsync(team);
+
+        // Act
+        var (response, error) = await _sut.RegisterAsync(dto);
+
+        // Assert
+        Assert.Null(response);
+        Assert.Equal("This team's roster is full", error);
+        _userRepoMock.Verify(r => r.CreateAsync(It.IsAny<User>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task RegisterAsync_WithoutInviteCode_CreatesUserWithoutPlayers()
+    {
+        // Arrange
+        var dto = ValidRegisterDto();
+        _userRepoMock.Setup(r => r.ExistsAsync(dto.Email)).ReturnsAsync(false);
+        User? capturedUser = null;
+        _userRepoMock
+            .Setup(r => r.CreateAsync(It.IsAny<User>()))
+            .Callback<User>(u => capturedUser = u)
+            .ReturnsAsync(() => capturedUser!);
+
+        // Act
+        await _sut.RegisterAsync(dto);
+
+        // Assert
+        Assert.Empty(capturedUser!.Players);
+        _teamRepoMock.Verify(r => r.GetByInviteCodeAsync(It.IsAny<string>()), Times.Never);
     }
 
     [Fact]

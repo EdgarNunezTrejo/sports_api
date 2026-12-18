@@ -15,16 +15,7 @@ public class MatchEventController(MatchEventService matchEventService) : Control
     {
         var events = await matchEventService.GetMatchEventsAsync(matchId);
 
-        var result = events.Select(e => new MatchEventResponseDto
-        {
-            Id = e.Id,
-            MatchId = e.MatchId,
-            TeamId = e.TeamId,
-            PlayerId = e.PlayerId,
-            Type = e.Type.ToString(),
-            Points = e.Points,
-            Minute = e.Minute
-        }).ToList();
+        var result = events.Select(e => e.ToDto()).ToList();
 
         return Ok(result);
     }
@@ -43,20 +34,12 @@ public class MatchEventController(MatchEventService matchEventService) : Control
         Guid matchId, CreateMatchEventDto dto)
     {
         var (matchEvent, error) = await matchEventService.CreateMatchEventAsync(
-            matchId, dto.TeamId, dto.PlayerId, dto.Type, dto.Points, dto.Minute);
+            matchId, dto.TeamId, dto.PlayerId, dto.Type, dto.Points, dto.Minute,
+            dto.CardColor, dto.Description);
 
         if (error != null)
             return BadRequest(error);
 
-        return Ok(new MatchEventResponseDto
-        {
-            Id = matchEvent!.Id,
-            MatchId = matchEvent.MatchId,
-            TeamId = matchEvent.TeamId,
-            PlayerId = matchEvent.PlayerId,
-            Type = matchEvent.Type.ToString(),
-            Points = matchEvent.Points,
-            Minute = matchEvent.Minute
-        });
+        return Ok(matchEvent!.ToDto());
     }
 }

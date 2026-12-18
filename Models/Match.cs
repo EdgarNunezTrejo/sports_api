@@ -24,5 +24,11 @@ public class Match
     public DateTime ScheduledDate { get; set; }
     public MatchStatus Status { get; set; } = MatchStatus.Scheduled;
 
+    /// <summary>Where the match is played (e.g. "Wembley Arena Park").</summary>
+    public string Venue { get; set; } = string.Empty;
+
+    /// <summary>Actual kick-off time (UTC). Used to compute the live minute.</summary>
+    public DateTime? StartedAt { get; set; }
+
     public List<MatchEvent> Events { get; set; } = new();
 }

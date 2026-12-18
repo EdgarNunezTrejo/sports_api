@@ -9,5 +9,9 @@ public class Conversation
     public Guid TeamBId { get; set; }
     public Team? TeamB { get; set; }
 
+    /// <summary>Optional match this conversation is coordinating.</summary>
+    public Guid? MatchId { get; set; }
+    public Match? Match { get; set; }
+
     public List<ChatMessage> Messages { get; set; } = new();
 }

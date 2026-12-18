@@ -15,15 +15,9 @@ public class TeamController(TeamService service) : ControllerBase
     {
         var teams = await service.GetAllTeamsAsync();
         var result = teams.Select(
-            t => new TeamResponseDto
-            {
-                Id = t.Id,
-                Name = t.Name,
-                InviteCode = t.InviteCode,
-                LeagueId = t.LeagueId
-            }
+            t => t.ToDto()
         ).ToList();
-        return Ok(teams);
+        return Ok(result);
     }
 
     [HttpGet("{id:guid}")]
@@ -36,31 +30,19 @@ public class TeamController(TeamService service) : ControllerBase
             return NotFound();
         }
 
-        return Ok(new TeamResponseDto
-        {
-            Id = team.Id,
-            Name = team.Name,
-            InviteCode = team.InviteCode,
-            LeagueId = team.LeagueId
-        });
+        return Ok(team.ToDto());
     }
 
     [HttpPost]
     public async Task<ActionResult<TeamResponseDto>> CreateTeam(CreateTeamDto dto)
     {
-        var team = await service.CreateTeamAsync(dto.Name, dto.LeagueId);
+        var team = await service.CreateTeamAsync(dto.Name, dto.LeagueId, dto.LogoUrl);
 
         if (team == null)
         {
             return BadRequest("League does not exists.");
         }
 
-        return CreatedAtAction(nameof(GetTeam), new { id = team.Id }, new TeamResponseDto
-        {
-            Id = team.Id,
-            Name = team.Name,
-            InviteCode = team.InviteCode,
-            LeagueId = team.LeagueId
-        });
+        return CreatedAtAction(nameof(GetTeam), new { id = team.Id }, team.ToDto());
     }
 }

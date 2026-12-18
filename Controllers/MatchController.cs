@@ -15,15 +15,7 @@ public class MatchController(MatchService matchService, MatchEventService matchE
     {
         var matches = await matchService.GetAllMatchesAsync();
 
-        var result = matches.Select(m => new MatchResponseDto
-        {
-            Id = m.Id,
-            LeagueId = m.LeagueId,
-            HomeTeamId = m.HomeTeamId,
-            AwayTeamId = m.AwayTeamId,
-            ScheduledDate = m.ScheduledDate,
-            Status = m.Status.ToString()
-        }).ToList();
+        var result = matches.Select(m => m.ToDto()).ToList();
 
         return Ok(result);
     }
@@ -36,35 +28,19 @@ public class MatchController(MatchService matchService, MatchEventService matchE
         if (match == null)
             return NotFound();
 
-        return Ok(new MatchResponseDto
-        {
-            Id = match.Id,
-            LeagueId = match.LeagueId,
-            HomeTeamId = match.HomeTeamId,
-            AwayTeamId = match.AwayTeamId,
-            ScheduledDate = match.ScheduledDate,
-            Status = match.Status.ToString()
-        });
+        return Ok(match.ToDto());
     }
 
     [HttpPost]
     public async Task<ActionResult<MatchResponseDto>> CreateMatch(CreateMatchDto dto)
     {
         var (match, error) = await matchService.CreateMatchAsync(
-            dto.LeagueId, dto.HomeTeamId, dto.AwayTeamId, dto.ScheduledDate);
+            dto.LeagueId, dto.HomeTeamId, dto.AwayTeamId, dto.ScheduledDate, dto.Venue);
 
         if (error != null)
             return BadRequest(error);
 
-        return CreatedAtAction(nameof(GetMatch), new { id = match!.Id }, new MatchResponseDto
-        {
-            Id = match.Id,
-            LeagueId = match.LeagueId,
-            HomeTeamId = match.HomeTeamId,
-            AwayTeamId = match.AwayTeamId,
-            ScheduledDate = match.ScheduledDate,
-            Status = match.Status.ToString()
-        });
+        return CreatedAtAction(nameof(GetMatch), new { id = match!.Id }, match.ToDto());
     }
 
     [HttpGet("{id:guid}/score")]

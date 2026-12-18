@@ -43,6 +43,8 @@ public class TeamRepository(AppDbContext context) : ITeamRepository
     public async Task<Team?> GetByInviteCodeAsync(string inviteCode)
     {
         return await context.Teams
+            .Include(t => t.League)
+            .Include(t => t.Players)
             .FirstOrDefaultAsync(t => t.InviteCode == inviteCode.ToUpper());
     }
 }

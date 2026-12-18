@@ -7,7 +7,7 @@ namespace sports_api.Controllers;
 
 [ApiController]
 [Route("api/v1/[controller]")]
-[Authorize(Roles = "Admin")]
+[Authorize(Roles = "Player,Admin")]
 public class SportController(SportService sportService) : ControllerBase
 {
     [HttpGet]
@@ -15,11 +15,7 @@ public class SportController(SportService sportService) : ControllerBase
     {
         var sports = await sportService.GetAllSportsAsync();
 
-        var result = sports.Select(s => new SportResponseDto
-        {
-            Id = s.Id,
-            Name = s.Name
-        }).ToList();
+        var result = sports.Select(s => s.ToDto()).ToList();
 
         return Ok(result);
     }
@@ -32,15 +28,16 @@ public class SportController(SportService sportService) : ControllerBase
         if (sport == null)
             return NotFound();
 
-        return Ok(new SportResponseDto { Id = sport.Id, Name = sport.Name });
+        return Ok(sport.ToDto());
     }
 
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     public async Task<ActionResult<SportResponseDto>> CreateSport(CreateSportDto dto)
     {
-        var sport = await sportService.CreateSportAsync(dto.Name);
+        var sport = await sportService.CreateSportAsync(dto.Name, dto.Slug);
 
         return CreatedAtAction(nameof(GetSport), new { id = sport.Id },
-            new SportResponseDto { Id = sport.Id, Name = sport.Name });
+            sport.ToDto());
     }
 }

@@ -18,6 +18,16 @@ public class UserRepository(AppDbContext context) : IUserRepository
         return await context.Users.FindAsync(id);
     }
 
+    public async Task<User?> GetByIdWithMembershipsAsync(Guid id)
+    {
+        return await context.Users
+            .AsNoTracking()
+            .Include(u => u.Players).ThenInclude(p => p.Position)
+            .Include(u => u.Players).ThenInclude(p => p.Team!).ThenInclude(t => t.League!).ThenInclude(l => l.Sport)
+            .AsSplitQuery()
+            .FirstOrDefaultAsync(u => u.Id == id);
+    }
+
     public async Task<bool> ExistsAsync(string email)
     {
         return await context.Users

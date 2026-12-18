@@ -9,12 +9,20 @@ public class LeagueRepository(AppDbContext context) : ILeagueRepository
 {
     public async Task<List<League>> GetAllAsync()
     {
-        return await context.Leagues.ToListAsync();
+        return await context.Leagues
+            .AsNoTracking()
+            .Include(l => l.Sport)
+            .Include(l => l.Teams)
+            .ToListAsync();
     }
 
     public async Task<League?> GetByIdAsync(Guid id)
     {
-        return await context.Leagues.FindAsync(id);
+        return await context.Leagues
+            .AsNoTracking()
+            .Include(l => l.Sport)
+            .Include(l => l.Teams)
+            .FirstOrDefaultAsync(l => l.Id == id);
     }
 
     public async Task<League> CreateAsync(League league)

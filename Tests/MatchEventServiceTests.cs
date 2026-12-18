@@ -103,7 +103,43 @@ public class MatchEventServiceTests
 
         await _sut.CreateMatchEventAsync(Guid.NewGuid(), teamId, null, EventType.Goal, 1, null);
 
-        _matchRepoMock.Verify(r => r.UpdateAsync(It.Is<Match>(m => m.Status == MatchStatus.InProgress)), Times.Once);
+        _matchRepoMock.Verify(r => r.UpdateAsync(It.Is<Match>(m => m.Status == MatchStatus.InProgress && m.StartedAt != null)), Times.Once);
+    }
+
+    [Fact]
+    public async Task CreateMatchEventAsync_WhenCardWithoutColor_ReturnsError()
+    {
+        var (ev, error) = await _sut.CreateMatchEventAsync(Guid.NewGuid(), Guid.NewGuid(), null, EventType.Card, 0, 34);
+
+        Assert.Null(ev);
+        Assert.Equal("Card events require a card color", error);
+    }
+
+    [Fact]
+    public async Task CreateMatchEventAsync_WhenColorOnNonCardEvent_ReturnsError()
+    {
+        var (ev, error) = await _sut.CreateMatchEventAsync(Guid.NewGuid(), Guid.NewGuid(), null, EventType.Goal, 1, 10, CardColor.Red);
+
+        Assert.Null(ev);
+        Assert.Equal("Only card events can have a card color", error);
+    }
+
+    [Fact]
+    public async Task CreateMatchEventAsync_WhenYellowCard_StoresColorAndDescription()
+    {
+        var teamId = Guid.NewGuid();
+        var match = new Match { Status = MatchStatus.InProgress, HomeTeamId = teamId, AwayTeamId = Guid.NewGuid() };
+        _matchRepoMock.Setup(r => r.GetByIdWithTeamsAsync(It.IsAny<Guid>())).ReturnsAsync(match);
+        MatchEvent? captured = null;
+        _matchEventRepoMock.Setup(r => r.CreateAsync(It.IsAny<MatchEvent>()))
+            .Callback<MatchEvent>(e => captured = e)
+            .ReturnsAsync(() => captured!);
+
+        var (ev, error) = await _sut.CreateMatchEventAsync(Guid.NewGuid(), teamId, null, EventType.Card, 0, 34, CardColor.Yellow, "Midfielder cautioned");
+
+        Assert.Null(error);
+        Assert.Equal(CardColor.Yellow, ev!.CardColor);
+        Assert.Equal("Midfielder cautioned", ev.Description);
     }
 
     [Fact]

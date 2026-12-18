@@ -11,6 +11,8 @@ public class MatchEventResponseDto
     public string Type { get; set; } = string.Empty;
     public int Points { get; set; }
     public int? Minute { get; set; }
+    public string? CardColor { get; set; }
+    public string? Description { get; set; }
 }
 
 public class CreateMatchEventDto
@@ -20,6 +22,8 @@ public class CreateMatchEventDto
     public EventType Type { get; set; }
     public int Points { get; set; }
     public int? Minute { get; set; }
+    public CardColor? CardColor { get; set; }
+    public string? Description { get; set; }
 }
 
 public class MatchScoreDto

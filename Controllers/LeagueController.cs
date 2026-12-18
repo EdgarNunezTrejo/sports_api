@@ -8,24 +8,24 @@ namespace sports_api.Controllers;
 
 [ApiController]
 [Route("api/v1/[controller]")]
-[Authorize(Roles = "Admin")]
+[Authorize(Roles = "Player,Admin")]
 public class LeagueController(LeagueService leagueService) : ControllerBase
 {
     [HttpGet]
-    public async Task<ActionResult<List<LeagueDto>>> GetLeagues()
+    public async Task<ActionResult<List<LeagueResponseDto>>> GetLeagues()
     {
         var leagues = await leagueService.GetAllAsync();
-        return Ok(leagues);
+        return Ok(leagues.Select(l => l.ToDto()).ToList());
     }
 
     [HttpGet("{id:guid}")]
-    public async Task<ActionResult<LeagueDto>> GetLeague(Guid id)
+    public async Task<ActionResult<LeagueResponseDto>> GetLeague(Guid id)
     {
         var league = await leagueService.GetByIdAsync(id);
         if (league == null)
         {
             return NotFound();
         }
-        return Ok(league);
+        return Ok(league.ToDto());
     }
 }
