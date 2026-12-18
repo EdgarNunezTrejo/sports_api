@@ -61,6 +61,12 @@ public class AppDbContext : DbContext
             .HasForeignKey(c => c.TeamBId)
             .OnDelete(DeleteBehavior.Restrict);
 
+        modelBuilder.Entity<Conversation>()
+            .HasOne(c => c.Match)
+            .WithMany()
+            .HasForeignKey(c => c.MatchId)
+            .OnDelete(DeleteBehavior.SetNull);
+
         // ChatMessage: FK to SenderPlayer (not ambiguous, but we want to restrict delete behavior)
         modelBuilder.Entity<ChatMessage>()
             .HasOne(cm => cm.SenderPlayer)

@@ -13,8 +13,14 @@ public class MatchEventService(
     }
 
     public async Task<(MatchEvent? Event, string? Error)> CreateMatchEventAsync(
-        Guid matchId, Guid teamId, Guid? playerId, EventType type, int points, int? minute)
+        Guid matchId, Guid teamId, Guid? playerId, EventType type, int points, int? minute,
+        CardColor? cardColor = null, string? description = null)
     {
+        if (type == EventType.Card && cardColor == null)
+            return (null, "Card events require a card color");
+        if (type != EventType.Card && cardColor != null)
+            return (null, "Only card events can have a card color");
+
         var match = await matchRepository.GetByIdWithTeamsAsync(matchId);
         if (match == null)
             return (null, "The specified match does not exist");
@@ -36,6 +42,7 @@ public class MatchEventService(
         if (match.Status == MatchStatus.Scheduled)
         {
             match.Status = MatchStatus.InProgress;
+            match.StartedAt ??= DateTime.UtcNow;
             await matchRepository.UpdateAsync(match);
         }
 
@@ -46,7 +53,9 @@ public class MatchEventService(
             PlayerId = playerId,
             Type = type,
             Points = points,
-            Minute = minute
+            Minute = minute,
+            CardColor = cardColor,
+            Description = description
         };
 
         var created = await matchEventRepository.CreateAsync(matchEvent);

@@ -18,12 +18,7 @@ public class ConversationController(ConversationService conversationService) : C
         if (conversation == null)
             return NotFound();
 
-        return Ok(new ConversationResponseDto
-        {
-            Id = conversation.Id,
-            TeamAId = conversation.TeamAId,
-            TeamBId = conversation.TeamBId
-        });
+        return Ok(conversation.ToDto());
     }
 
     [HttpPost]
@@ -31,18 +26,13 @@ public class ConversationController(ConversationService conversationService) : C
         CreateConversationDto dto)
     {
         var (conversation, error) = await conversationService
-            .CreateConversationAsync(dto.TeamAId, dto.TeamBId);
+            .CreateConversationAsync(dto.TeamAId, dto.TeamBId, dto.MatchId);
 
         if (error != null)
             return BadRequest(error);
 
         return CreatedAtAction(nameof(GetConversation), new { id = conversation!.Id },
-            new ConversationResponseDto
-            {
-                Id = conversation.Id,
-                TeamAId = conversation.TeamAId,
-                TeamBId = conversation.TeamBId
-            });
+            conversation.ToDto());
     }
 
     [HttpGet("{id:guid}/messages")]
@@ -50,14 +40,7 @@ public class ConversationController(ConversationService conversationService) : C
     {
         var messages = await conversationService.GetMessagesAsync(id);
 
-        var result = messages.Select(m => new ChatMessageResponseDto
-        {
-            Id = m.Id,
-            ConversationId = m.ConversationId,
-            SenderPlayerId = m.SenderPlayerId,
-            Content = m.Content,
-            SentAt = m.SentAt
-        }).ToList();
+        var result = messages.Select(m => m.ToDto()).ToList();
 
         return Ok(result);
     }
@@ -72,13 +55,6 @@ public class ConversationController(ConversationService conversationService) : C
         if (error != null)
             return BadRequest(error);
 
-        return Ok(new ChatMessageResponseDto
-        {
-            Id = message!.Id,
-            ConversationId = message.ConversationId,
-            SenderPlayerId = message.SenderPlayerId,
-            Content = message.Content,
-            SentAt = message.SentAt
-        });
+        return Ok(message!.ToDto());
     }
 }

@@ -27,12 +27,17 @@ public class AuthService(
         if (exists)
             return (null, "Email is already registered");
 
-        // If InviteCode is provided, verify that a team exists with that code
-        if (!string.IsNullOrEmpty(dto.InviteCode))
+        // If InviteCode is provided, verify that a team exists with that code and has room
+        Team? team = null;
+        if (!string.IsNullOrWhiteSpace(dto.InviteCode))
         {
-            var team = await teamRepository.GetByInviteCodeAsync(dto.InviteCode);
+            team = await teamRepository.GetByInviteCodeAsync(dto.InviteCode.Trim());
             if (team == null)
                 return (null, "The invite code is not valid");
+
+            var maxPlayers = team.League?.MaxPlayersPerTeam ?? int.MaxValue;
+            if (team.Players.Count >= maxPlayers)
+                return (null, "This team's roster is full");
         }
 
         var user = new User
@@ -46,6 +51,18 @@ public class AuthService(
             Name = dto.Name,
             LastName = dto.LastName
         };
+
+        // Join the invited team. Saved together with the user (single SaveChanges).
+        if (team != null)
+        {
+            user.Players.Add(new Player
+            {
+                Name = $"{dto.Name} {dto.LastName}".Trim(),
+                TeamId = team.Id,
+                IsLeader = false,
+                Status = PlayerStatus.Active
+            });
+        }
 
         var created = await userRepository.CreateAsync(user);
         var token = GenerateToken(created);

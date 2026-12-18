@@ -6,7 +6,8 @@ public class ConversationService(
     IConversationRepository conversationRepository,
     IChatMessageRepository chatMessageRepository,
     ITeamRepository teamRepository,
-    IPlayerRepository playerRepository)
+    IPlayerRepository playerRepository,
+    IMatchRepository matchRepository)
 {
     public async Task<Conversation?> GetConversationByIdAsync(Guid id)
     {
@@ -19,7 +20,7 @@ public class ConversationService(
     }
 
     public async Task<(Conversation? Conversation, string? Error)> CreateConversationAsync(
-        Guid teamAId, Guid teamBId)
+        Guid teamAId, Guid teamBId, Guid? matchId = null)
     {
         if (teamAId == teamBId)
             return (null, "A team cannot have a conversation with itself");
@@ -34,7 +35,17 @@ public class ConversationService(
         var alreadyExists = await conversationRepository.ExistsAsync(teamAId, teamBId);
         if (alreadyExists)
             return (null, "A conversation already exists between these two teams");
-        var conversation = new Conversation { TeamAId = teamAId, TeamBId = teamBId };
+        if (matchId.HasValue)
+        {
+            var match = await matchRepository.GetByIdAsync(matchId.Value);
+            if (match == null)
+                return (null, "The specified match does not exist");
+            var teams = new[] { match.HomeTeamId, match.AwayTeamId };
+            if (!teams.Contains(teamAId) || !teams.Contains(teamBId))
+                return (null, "Both teams must play in the specified match");
+        }
+
+        var conversation = new Conversation { TeamAId = teamAId, TeamBId = teamBId, MatchId = matchId };
         var created = await conversationRepository.CreateAsync(conversation);
         return (created, null);
     }

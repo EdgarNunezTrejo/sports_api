@@ -18,7 +18,7 @@ public class TeamService(
         return await repository.GetByIdAsync(id);
     }
 
-    public async Task<Team> CreateTeamAsync(string name, Guid leagueId)
+    public async Task<Team?> CreateTeamAsync(string name, Guid leagueId, string logoUrl = "")
     {
         var leagueExists = await leagueRepository.ExistsAsync(leagueId);
         if (!leagueExists)
@@ -30,6 +30,7 @@ public class TeamService(
         {
             Name = name,
             LeagueId = leagueId,
+            LogoUrl = logoUrl,
             InviteCode = Guid.NewGuid().ToString("N")[..8].ToUpper()
         };
 

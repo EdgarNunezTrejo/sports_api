@@ -35,6 +35,9 @@ namespace sports_api.Migrations
                     b.Property<Guid>("ConversationId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTime?>("ReadAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid>("SenderPlayerId")
                         .HasColumnType("uuid");
 
@@ -56,6 +59,9 @@ namespace sports_api.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("MatchId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("TeamAId")
                         .HasColumnType("uuid");
 
@@ -63,6 +69,8 @@ namespace sports_api.Migrations
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("MatchId");
 
                     b.HasIndex("TeamAId");
 
@@ -83,6 +91,15 @@ namespace sports_api.Migrations
                     b.Property<string>("ImageUrl")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<bool>("IsPublic")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("MaxPlayersPerTeam")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("MaxTeams")
+                        .HasColumnType("integer");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -123,8 +140,15 @@ namespace sports_api.Migrations
                     b.Property<DateTime>("ScheduledDate")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTime?>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int>("Status")
                         .HasColumnType("integer");
+
+                    b.Property<string>("Venue")
+                        .IsRequired()
+                        .HasColumnType("text");
 
                     b.HasKey("Id");
 
@@ -142,6 +166,12 @@ namespace sports_api.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
+
+                    b.Property<int?>("CardColor")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
 
                     b.Property<Guid>("MatchId")
                         .HasColumnType("uuid");
@@ -235,6 +265,10 @@ namespace sports_api.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Slug")
                         .IsRequired()
                         .HasColumnType("text");
 
@@ -343,6 +377,11 @@ namespace sports_api.Migrations
 
             modelBuilder.Entity("sports_api.Models.Conversation", b =>
                 {
+                    b.HasOne("sports_api.Models.Match", "Match")
+                        .WithMany()
+                        .HasForeignKey("MatchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("sports_api.Models.Team", "TeamA")
                         .WithMany()
                         .HasForeignKey("TeamAId")
@@ -354,6 +393,8 @@ namespace sports_api.Migrations
                         .HasForeignKey("TeamBId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("Match");
 
                     b.Navigation("TeamA");
 

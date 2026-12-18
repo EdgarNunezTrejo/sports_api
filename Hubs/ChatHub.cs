@@ -47,14 +47,7 @@ public class ChatHub(
 
         // Send history of messages to the connecting client
         var messages = await chatMessageRepository.GetByConversationIdAsync(conversationId);
-        var history = messages.Select(m => new ChatMessageResponseDto
-        {
-            Id = m.Id,
-            ConversationId = m.ConversationId,
-            SenderPlayerId = m.SenderPlayerId,
-            Content = m.Content,
-            SentAt = m.SentAt
-        }).ToList();
+        var history = messages.Select(m => m.ToDto()).ToList();
 
         await Clients.Caller.SendAsync("ReceiveHistory", history);
     }
@@ -111,14 +104,7 @@ public class ChatHub(
 
         // Push to all in the group
         var groupName = $"conversation-{conversationId}";
-        await Clients.Group(groupName).SendAsync("ReceiveMessage", new ChatMessageResponseDto
-        {
-            Id = message.Id,
-            ConversationId = message.ConversationId,
-            SenderPlayerId = message.SenderPlayerId,
-            Content = message.Content,
-            SentAt = message.SentAt
-        });
+        await Clients.Group(groupName).SendAsync("ReceiveMessage", message.ToDto());
     }
 
     private Guid? GetUserId()

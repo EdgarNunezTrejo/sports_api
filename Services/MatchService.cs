@@ -19,7 +19,7 @@ public class MatchService(
     }
 
     public async Task<(Match? Match, string? Error)> CreateMatchAsync(
-        Guid leagueId, Guid homeTeamId, Guid awayTeamId, DateTime scheduledDate)
+        Guid leagueId, Guid homeTeamId, Guid awayTeamId, DateTime scheduledDate, string venue = "")
     {
         if (homeTeamId == awayTeamId)
             return (null, "A team cannot play against itself");
@@ -43,7 +43,8 @@ public class MatchService(
             HomeTeamId = homeTeamId,
             AwayTeamId = awayTeamId,
             ScheduledDate = scheduledDate,
-            Status = MatchStatus.Scheduled
+            Status = MatchStatus.Scheduled,
+            Venue = venue
         };
 
         var created = await matchRepository.CreateAsync(match);

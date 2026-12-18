@@ -11,4 +11,7 @@ public class ChatMessage
 
     public string Content { get; set; } = string.Empty;
     public DateTime SentAt { get; set; } = DateTime.UtcNow;
+
+    /// <summary>When the other team first read the message (UTC). Null while unread.</summary>
+    public DateTime? ReadAt { get; set; }
 }

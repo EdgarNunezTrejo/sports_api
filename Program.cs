@@ -96,6 +96,7 @@ builder.Services.AddScoped<MatchService>();
 builder.Services.AddScoped<MatchEventService>();
 builder.Services.AddScoped<ConversationService>();
 builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<UserService>();
 builder.Services.AddScoped<UploadService>();
 
 

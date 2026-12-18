@@ -15,9 +15,15 @@ public class SportService(ISportRepository repository)
         return await repository.GetByIdAsync(id);
     }
 
-    public async Task<Sport> CreateSportAsync(string name)
+    public async Task<Sport> CreateSportAsync(string name, string slug = "")
     {
-        var sport = new Sport { Name = name };
+        var sport = new Sport
+        {
+            Name = name,
+            Slug = string.IsNullOrWhiteSpace(slug)
+                ? name.Trim().ToLowerInvariant().Replace(' ', '-')
+                : slug.Trim().ToLowerInvariant()
+        };
         return await repository.CreateAsync(sport);
     }
 }

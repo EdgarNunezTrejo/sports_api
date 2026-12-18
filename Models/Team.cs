@@ -7,7 +7,7 @@ public class Team
     public string InviteCode {get;set;} = string.Empty;
 
     public Guid LeagueId {get; set;}
-    public League League {get; set;} = new();
+    public League? League {get; set;}
 
     public List<Player> Players {get; set;} = [];
     public string LogoUrl { get; set; } = string.Empty;
