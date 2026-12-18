@@ -41,6 +41,18 @@ public static class Mappings
         LogoUrl = t.LogoUrl,
     };
 
+    /// <summary>Maps a player. Load <c>Position</c> for PositionName.</summary>
+    public static PlayerResponseDto ToDto(this Player p) => new()
+    {
+        Id = p.Id,
+        Name = p.Name,
+        IsLeader = p.IsLeader,
+        TeamId = p.TeamId,
+        PositionId = p.PositionId,
+        PositionName = p.Position?.Name,
+        Status = p.Status.ToString(),
+    };
+
     /// <summary>Maps a match.</summary>
     public static MatchResponseDto ToDto(this Match m) => new()
     {
@@ -48,10 +60,16 @@ public static class Mappings
         LeagueId = m.LeagueId,
         HomeTeamId = m.HomeTeamId,
         AwayTeamId = m.AwayTeamId,
+        HomeTeamName = m.HomeTeam?.Name ?? string.Empty,
+        AwayTeamName = m.AwayTeam?.Name ?? string.Empty,
+        HomeTeamLogoUrl = m.HomeTeam?.LogoUrl ?? string.Empty,
+        AwayTeamLogoUrl = m.AwayTeam?.LogoUrl ?? string.Empty,
         ScheduledDate = m.ScheduledDate,
         Status = m.Status.ToString(),
         Venue = m.Venue,
         StartedAt = m.StartedAt,
+        HomeScore = m.Events.Where(e => e.TeamId == m.HomeTeamId).Sum(e => e.Points),
+        AwayScore = m.Events.Where(e => e.TeamId == m.AwayTeamId).Sum(e => e.Points),
     };
 
     /// <summary>Maps a match event.</summary>
@@ -75,6 +93,12 @@ public static class Mappings
         TeamAId = c.TeamAId,
         TeamBId = c.TeamBId,
         MatchId = c.MatchId,
+        TeamAName = c.TeamA?.Name ?? string.Empty,
+        TeamBName = c.TeamB?.Name ?? string.Empty,
+        TeamALogoUrl = c.TeamA?.LogoUrl ?? string.Empty,
+        TeamBLogoUrl = c.TeamB?.LogoUrl ?? string.Empty,
+        LastMessage = c.Messages.FirstOrDefault()?.Content,
+        LastMessageAt = c.Messages.FirstOrDefault()?.SentAt,
     };
 
     /// <summary>Maps a chat message.</summary>
@@ -83,6 +107,8 @@ public static class Mappings
         Id = m.Id,
         ConversationId = m.ConversationId,
         SenderPlayerId = m.SenderPlayerId,
+        SenderName = m.SenderPlayer?.Name ?? string.Empty,
+        SenderTeamId = m.SenderPlayer?.TeamId,
         Content = m.Content,
         SentAt = m.SentAt,
         ReadAt = m.ReadAt,

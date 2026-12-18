@@ -12,6 +12,15 @@ public class TeamRepository(AppDbContext context) : ITeamRepository
         return await context.Teams.ToListAsync();
     }
 
+    public async Task<List<Team>> GetByLeagueIdAsync(Guid leagueId)
+    {
+        return await context.Teams
+            .AsNoTracking()
+            .Where(t => t.LeagueId == leagueId)
+            .OrderBy(t => t.Name)
+            .ToListAsync();
+    }
+
     public async Task<Team?> GetByIdAsync(Guid id)
     {
         return await context.Teams.FindAsync(id);

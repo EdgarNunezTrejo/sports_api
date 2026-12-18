@@ -10,6 +10,7 @@ public class ChatMessageRepository(AppDbContext context): IChatMessageRepository
     public async Task<List<ChatMessage>> GetByConversationIdAsync(Guid conversationId)
     {
         return await context.ChatMessages
+            .Include(m => m.SenderPlayer)
             .Where(m => m.ConversationId == conversationId)
             .OrderBy(m => m.SentAt)
             .ToListAsync();

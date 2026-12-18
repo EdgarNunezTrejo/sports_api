@@ -2,6 +2,15 @@ using sports_api.Models;
 using sports_api.Interfaces;
 namespace sports_api.Services;
 
+/// <summary>Outcome category of a chat operation, so controllers can map it to an HTTP status.</summary>
+public enum ChatError
+{
+    None,
+    NotFound,
+    Forbidden,
+    Invalid
+}
+
 public class ConversationService(
     IConversationRepository conversationRepository,
     IChatMessageRepository chatMessageRepository,
@@ -9,6 +18,36 @@ public class ConversationService(
     IPlayerRepository playerRepository,
     IMatchRepository matchRepository)
 {
+    /// <summary>Conversations involving any team the user plays on, newest activity first.</summary>
+    public async Task<List<Conversation>> GetConversationsForUserAsync(Guid userId)
+    {
+        var conversations = await conversationRepository.GetForUserAsync(userId);
+        return conversations
+            .OrderByDescending(c => c.Messages.FirstOrDefault()?.SentAt ?? DateTime.MinValue)
+            .ToList();
+    }
+
+    /// <summary>Maximum length of a chat message, shared by the REST endpoint and the hub.</summary>
+    public const int MaxMessageLength = 1000;
+
+    /// <summary>Validates message content. Returns an error message, or null when valid.</summary>
+    public static string? ValidateContent(string? content)
+    {
+        if (string.IsNullOrWhiteSpace(content))
+            return "Message cannot be empty";
+        if (content.Length > MaxMessageLength)
+            return $"Message cannot exceed {MaxMessageLength} characters";
+        return null;
+    }
+
+    /// <summary>Admins, or players on either team of the conversation.</summary>
+    public async Task<bool> CanAccessAsync(Guid userId, bool isAdmin, Conversation conversation)
+    {
+        if (isAdmin)
+            return true;
+        return await playerRepository.IsUserOnAnyTeamAsync(userId, conversation.TeamAId, conversation.TeamBId);
+    }
+
     public async Task<Conversation?> GetConversationByIdAsync(Guid id)
     {
         return await conversationRepository.GetByIdAsync(id);
@@ -55,32 +94,41 @@ public class ConversationService(
         return await chatMessageRepository.GetByConversationIdAsync(conversationId);
     }
 
-    public async Task<(ChatMessage? Message, string? Error)> SendMessageAsync(
-        Guid conversationId, Guid senderPlayerId, string content)
+    /// <summary>
+    /// Sends a message as <paramref name="senderPlayerId"/>. The player must belong to
+    /// <paramref name="userId"/> (the authenticated caller), be a leader, and play on one of the two teams.
+    /// </summary>
+    public async Task<(ChatMessage? Message, ChatError Kind, string? Error)> SendMessageAsync(
+        Guid conversationId, Guid userId, Guid senderPlayerId, string content)
     {
+        var contentError = ValidateContent(content);
+        if (contentError != null)
+            return (null, ChatError.Invalid, contentError);
+
         var conversation = await conversationRepository.GetByIdAsync(conversationId);
         if (conversation == null)
-            return (null, "The conversation does not exist");
+            return (null, ChatError.NotFound, "The conversation does not exist");
 
-        var isLeader = await playerRepository.IsLeaderAsync(senderPlayerId);
-        if (!isLeader)
-            return (null, "Only team leaders can send messages");
+        var player = await playerRepository.GetByIdAsync(senderPlayerId);
+        if (player == null || player.UserId != userId)
+            return (null, ChatError.Forbidden, "You cannot send messages as this player");
 
-        var belongsToTeamA = await playerRepository.BelongsToTeamAsync(senderPlayerId, conversation.TeamAId);
-        var belongsToTeamB = await playerRepository.BelongsToTeamAsync(senderPlayerId, conversation.TeamBId);
+        if (!player.IsLeader)
+            return (null, ChatError.Forbidden, "Only team leaders can send messages");
 
-        if (!belongsToTeamA && !belongsToTeamB)
-            return (null, "Player does not belong to either team in the conversation");
+        if (player.TeamId != conversation.TeamAId && player.TeamId != conversation.TeamBId)
+            return (null, ChatError.Forbidden, "Player does not belong to either team in the conversation");
 
         var message = new ChatMessage
         {
             ConversationId = conversationId,
             SenderPlayerId = senderPlayerId,
-            Content = content,
+            Content = content.Trim(),
             SentAt = DateTime.UtcNow
         };
 
         var created = await chatMessageRepository.CreateAsync(message);
-        return (created, null);
+        created.SenderPlayer ??= player;
+        return (created, ChatError.None, null);
     }
 }

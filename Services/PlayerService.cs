@@ -14,6 +14,12 @@ public class PlayerService(
         return await playerRepository.GetAllAsync();
     }
 
+    /// <summary>Roster of a team, leaders first.</summary>
+    public async Task<List<Player>> GetPlayersByTeamAsync(Guid teamId)
+    {
+        return await playerRepository.GetByTeamIdAsync(teamId);
+    }
+
     public async Task<Player?> GetPlayerByIdAsync(Guid id)
     {
         return await playerRepository.GetByIdAsync(id);
