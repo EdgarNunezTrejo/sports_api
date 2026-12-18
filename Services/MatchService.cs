@@ -13,6 +13,18 @@ public class MatchService(
         return await matchRepository.GetAllAsync();
     }
 
+    /// <summary>Matches filtered by league and/or team, with events loaded so scores can be computed.</summary>
+    public async Task<List<Match>> GetMatchesAsync(Guid? leagueId, Guid? teamId)
+    {
+        return await matchRepository.GetFilteredWithEventsAsync(leagueId, teamId);
+    }
+
+    /// <summary>Single match with home/away teams loaded (for names and logos).</summary>
+    public async Task<Match?> GetMatchWithTeamsAsync(Guid id)
+    {
+        return await matchRepository.GetByIdWithTeamsAsync(id);
+    }
+
     public async Task<Match?> GetMatchByIdAsync(Guid id)
     {
         return await matchRepository.GetByIdAsync(id);

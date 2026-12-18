@@ -9,7 +9,7 @@ namespace sports_api.Controllers;
 [ApiController]
 [Route("api/v1/[controller]")]
 [Authorize(Roles = "Player,Admin")]
-public class LeagueController(LeagueService leagueService) : ControllerBase
+public class LeagueController(LeagueService leagueService, StandingsService standingsService) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<List<LeagueResponseDto>>> GetLeagues()
@@ -27,5 +27,16 @@ public class LeagueController(LeagueService leagueService) : ControllerBase
             return NotFound();
         }
         return Ok(league.ToDto());
+    }
+
+    /// <summary>GET /api/v1/league/{id}/standings — league table computed from played matches.</summary>
+    [HttpGet("{id:guid}/standings")]
+    public async Task<ActionResult<List<StandingRowDto>>> GetStandings(Guid id)
+    {
+        var standings = await standingsService.GetStandingsAsync(id);
+        if (standings == null)
+            return NotFound();
+
+        return Ok(standings);
     }
 }

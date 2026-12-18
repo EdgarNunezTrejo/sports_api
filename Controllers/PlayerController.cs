@@ -11,6 +11,14 @@ namespace sports_api.Controllers;
 public class PlayerController(PlayerService playerService) : ControllerBase
 {
 
+    /// <summary>GET /api/v1/player?teamId= — a team's roster.</summary>
+    [HttpGet]
+    public async Task<ActionResult<List<PlayerResponseDto>>> GetPlayersByTeam([FromQuery] Guid teamId)
+    {
+        var players = await playerService.GetPlayersByTeamAsync(teamId);
+        return Ok(players.Select(p => p.ToDto()).ToList());
+    }
+
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<PlayerResponseDto>> GetPlayer(Guid id)
     {
@@ -19,14 +27,7 @@ public class PlayerController(PlayerService playerService) : ControllerBase
         if (player == null)
             return NotFound();
 
-        return Ok(new PlayerResponseDto
-        {
-            Id = player.Id,
-            Name = player.Name,
-            IsLeader = player.IsLeader,
-            TeamId = player.TeamId,
-            PositionId = player.PositionId
-        });
+        return Ok(player.ToDto());
     }
 
     [HttpPost]
@@ -38,13 +39,6 @@ public class PlayerController(PlayerService playerService) : ControllerBase
         if (error != null)
             return BadRequest(error);
 
-        return CreatedAtAction(nameof(GetPlayer), new { id = player!.Id }, new PlayerResponseDto
-        {
-            Id = player.Id,
-            Name = player.Name,
-            IsLeader = player.IsLeader,
-            TeamId = player.TeamId,
-            PositionId = player.PositionId
-        });
+        return CreatedAtAction(nameof(GetPlayer), new { id = player!.Id }, player.ToDto());
     }
 }

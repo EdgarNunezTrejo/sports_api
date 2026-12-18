@@ -62,6 +62,13 @@ public class ChatHub(
             return;
         }
 
+        var contentError = sports_api.Services.ConversationService.ValidateContent(content);
+        if (contentError != null)
+        {
+            await Clients.Caller.SendAsync("Error", contentError);
+            return;
+        }
+
         // Verify that the player belongs to the authenticated user
         var player = await playerRepository.GetByIdAsync(senderPlayerId);
         if (player == null || player.UserId != userId)
@@ -96,7 +103,8 @@ public class ChatHub(
         {
             ConversationId = conversationId,
             SenderPlayerId = senderPlayerId,
-            Content = content,
+            SenderPlayer = player,
+            Content = content.Trim(),
             SentAt = DateTime.UtcNow
         };
 

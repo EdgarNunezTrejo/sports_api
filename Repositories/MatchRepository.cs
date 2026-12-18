@@ -12,6 +12,22 @@ public class MatchRepository(AppDbContext context) : IMatchRepository
         return await context.Matches.ToListAsync();
     }
 
+    public async Task<List<Match>> GetFilteredWithEventsAsync(Guid? leagueId, Guid? teamId)
+    {
+        var query = context.Matches
+            .AsNoTracking()
+            .Include(m => m.Events)
+            .Include(m => m.HomeTeam)
+            .Include(m => m.AwayTeam)
+            .AsSplitQuery()
+            .AsQueryable();
+        if (leagueId.HasValue)
+            query = query.Where(m => m.LeagueId == leagueId.Value);
+        if (teamId.HasValue)
+            query = query.Where(m => m.HomeTeamId == teamId.Value || m.AwayTeamId == teamId.Value);
+        return await query.OrderBy(m => m.ScheduledDate).ToListAsync();
+    }
+
     public async Task<Match?> GetByIdAsync(Guid id)
     {
         return await context.Matches.FindAsync(id);

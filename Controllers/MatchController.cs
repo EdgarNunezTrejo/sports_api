@@ -11,9 +11,10 @@ namespace sports_api.Controllers;
 public class MatchController(MatchService matchService, MatchEventService matchEventService) : ControllerBase
 {
     [HttpGet]
-    public async Task<ActionResult<List<MatchResponseDto>>> GetMatches()
+    public async Task<ActionResult<List<MatchResponseDto>>> GetMatches(
+        [FromQuery] Guid? leagueId, [FromQuery] Guid? teamId)
     {
-        var matches = await matchService.GetAllMatchesAsync();
+        var matches = await matchService.GetMatchesAsync(leagueId, teamId);
 
         var result = matches.Select(m => m.ToDto()).ToList();
 
@@ -23,12 +24,16 @@ public class MatchController(MatchService matchService, MatchEventService matchE
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<MatchResponseDto>> GetMatch(Guid id)
     {
-        var match = await matchService.GetMatchByIdAsync(id);
+        var match = await matchService.GetMatchWithTeamsAsync(id);
 
         if (match == null)
             return NotFound();
 
-        return Ok(match.ToDto());
+        var (homeScore, awayScore) = await matchEventService.GetScoreAsync(id, match.HomeTeamId, match.AwayTeamId);
+        var dto = match.ToDto();
+        dto.HomeScore = homeScore;
+        dto.AwayScore = awayScore;
+        return Ok(dto);
     }
 
     [HttpPost]
